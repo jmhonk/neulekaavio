@@ -76,7 +76,12 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
 <section>
 <h2 style="font-size:18px;margin:0">🧦 Sukkatila</h2>
 <label for="ss">Sukan silmukkamäärä (koko kierros)</label>
-<input id="ss" type="number" min="16" max="120" value="60" inputmode="numeric">
+<div class="row" style="flex-wrap:nowrap">
+ <button id="sminus" aria-label="Neljä silmukkaa vähemmän" style="min-width:52px">−</button>
+ <input id="ss" type="number" min="16" max="120" value="60" inputmode="numeric" style="text-align:center">
+ <button id="splus" aria-label="Neljä silmukkaa lisää" style="min-width:52px">+</button>
+</div>
+<input id="sr" type="range" min="16" max="120" step="4" value="60" aria-label="Sukan silmukkamäärä liukusäätimellä">
 <label for="rep">Sijoittelu</label>
 <select id="rep"><option value="all">Toista kuviota varren ympäri</option><option value="one">Yksi kuva edessä</option></select>
 <div id="sinfo" style="margin:8px 0" role="status"></div>
@@ -251,7 +256,8 @@ function paint(cv,cw,margin){
 }
 function sock(){
   if(!grid.length)return;
-  const S=clamp('ss',16,120,60),one=$('rep').value==='one',cnt=pal.map((_,n)=>grid.filter(v=>v===n).length),edge=pal.map((_,n)=>grid.filter((v,i)=>v===n&&(i<W||i>=W*(H-1)||i%W===0||i%W===W-1)).length),bg=edge.indexOf(Math.max(...edge));
+  const S=clamp('ss',16,120,60);$('sr').value=S;
+  const one=$('rep').value==='one',cnt=pal.map((_,n)=>grid.filter(v=>v===n).length),edge=pal.map((_,n)=>grid.filter((v,i)=>v===n&&(i<W||i>=W*(H-1)||i%W===0||i%W===W-1)).length),bg=edge.indexOf(Math.max(...edge));
   const other=pal.map((_,n)=>n).filter(n=>n!==bg).sort((a,b)=>cnt[b]-cnt[a])[0]??bg;
   const off=Math.floor((S/2-W)/2);
   // sarake 0..S-1; etupuoli on sarakkeet 0..S/2-1
@@ -306,6 +312,10 @@ $('undo').onclick=()=>{const s=hist.pop();if(!s)return;grid=s.g;pal=s.p;W=s.W;H=
 for(const id of ['w','colors','thr','gs','gr','cut','light','clean','edge'])$(id).onchange=()=>{build();if(hist.length)$('msg').textContent='Kaavio laskettiin uudelleen. Käsin tehdyt korjaukset saa takaisin Kumoa-napilla.'};
 $('zoom').oninput=render;
 $('ss').onchange=$('rep').onchange=sock;
+const setS=n=>{$('ss').value=Math.min(120,Math.max(16,n));sock()};
+$('sminus').onclick=()=>setS(clamp('ss',16,120,60)-4);
+$('splus').onclick=()=>setS(clamp('ss',16,120,60)+4);
+$('sr').oninput=()=>setS(+$('sr').value);
 const setW=n=>{$('w').value=Math.min(200,Math.max(8,n));$('w').onchange()};
 $('minus').onclick=()=>setW(clamp('w',8,200,60)-1);
 $('plus').onclick=()=>setW(clamp('w',8,200,60)+1);
