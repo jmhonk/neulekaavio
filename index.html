@@ -19,11 +19,18 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
 .sw input{position:absolute;left:5px;top:5px;width:44px;height:40px;opacity:0;cursor:pointer}
 .sw em{position:absolute;right:0;top:-6px;font-style:normal;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;text-align:center;line-height:18px}
 #wrap{overflow:auto;max-height:70vh;background:#fff;border-radius:8px;border:1px solid var(--line)}canvas{display:block}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1}.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tog{display:inline-block;margin:0;position:relative}.tog input{position:absolute;opacity:0}.tog span{display:inline-block;padding:9px 13px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:16px;font-weight:400}.tog input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}
 [hidden]{display:none!important}small,.mut{color:var(--mut)}
 </style></head><body>
-<h1>🧶 Neulekaavio kuvasta</h1>
+<h1>🧶 Neulekaavio</h1>
+<div class="tabs" role="tablist">
+ <button id="timg" role="tab" aria-selected="true">🖼️ Kuvasta</button>
+ <button id="town" role="tab" aria-selected="false">✏️ Piirrä itse</button>
+</div>
 
 <section>
+<div id="imgtools">
 <label class="file main">Valitse kuva<input id="file" type="file" accept="image/*" hidden></label>
 <button id="cropbtn">✂️ Rajaa</button>
 <div id="cropbox" hidden>
@@ -32,6 +39,7 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
  <div class="row" style="margin-top:8px"><button id="cropok" class="main">Käytä rajausta</button><button id="cropall">Koko kuva</button><button id="cropno">Peruuta</button></div>
 </div>
 <div class="mut" style="margin-top:6px"><small>Parhaiten toimii selkeä kuvio yksivärisellä taustalla. Kuva pysyy omalla laitteellasi. Aluksi näkyy esimerkkisydän.</small></div>
+</div>
 <label for="w">Leveys silmukoina</label>
 <div class="row" style="flex-wrap:nowrap">
  <button id="minus" aria-label="Yksi silmukka vähemmän" style="min-width:52px">−</button>
@@ -39,6 +47,14 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
  <button id="plus" aria-label="Yksi silmukka lisää" style="min-width:52px">+</button>
 </div>
 <input id="wr" type="range" min="8" max="120" value="60" aria-label="Leveys liukusäätimellä">
+<div id="hbox" hidden>
+<label for="h">Korkeus kerroksina</label>
+<div class="row" style="flex-wrap:nowrap">
+ <button id="hminus" aria-label="Yksi kerros vähemmän" style="min-width:52px">−</button>
+ <input id="h" type="number" min="4" max="200" value="30" inputmode="numeric" style="text-align:center">
+ <button id="hplus" aria-label="Yksi kerros lisää" style="min-width:52px">+</button>
+</div>
+<input id="hr" type="range" min="4" max="120" value="30" aria-label="Korkeus liukusäätimellä"></div>
 <div class="row">
  <div class="col"><label for="colors">Värejä</label><select id="colors"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
 </div>
@@ -47,16 +63,38 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
 
 <section>
 <div id="info" style="font-weight:600;margin-bottom:8px"></div>
-<div class="row" id="pal"></div>
-<div class="mut"><small>Valitse väri ja napauta ruutua korjataksesi. Napauta valittua väriä uudelleen, niin voit vaihtaa sen.</small></div>
+<div class="mut"><small>Napauta valittua väriä uudelleen, niin voit vaihtaa sen.</small></div>
+<div class="row" id="pal" style="margin-top:14px"></div>
+<div id="del" style="margin:8px 0"></div>
 <label for="zoom">Suurennus</label><input id="zoom" type="range" min="4" max="30" value="10">
 <div id="wrap"><canvas id="c"></canvas></div>
+<div id="movebar" hidden style="margin-top:10px;padding:8px;border:2px solid var(--acc);border-radius:10px">
+ <div id="mvname" style="font-size:14px;margin-bottom:6px"></div>
+ <div class="row" style="flex-wrap:nowrap;gap:6px">
+  <button id="ml" aria-label="Siirrä vasemmalle">◀</button><button id="mu" aria-label="Siirrä ylös">▲</button><button id="md" aria-label="Siirrä alas">▼</button><button id="mr" aria-label="Siirrä oikealle">▶</button>
+  <button id="mok" class="main" style="margin-left:auto">Valmis</button>
+ </div>
+</div>
+<div id="drawbox" class="row" style="margin-top:10px" hidden>
+ <label class="tog"><input id="drag" type="checkbox"><span>✏️ Piirrä</span></label>
+ <label class="tog"><input id="mirror" type="checkbox"><span>🪞 Peilaa</span></label>
+</div>
 <div class="row" style="margin-top:10px">
  <button id="save" class="main" hidden>Tallenna PNG</button>
  <button id="undo" disabled>Kumoa</button>
  <button id="flip" aria-pressed="false">🔄 Käännä</button>
 </div>
 <div id="msg" class="mut" role="status"></div>
+<div id="txtbox" hidden style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
+<details><summary style="font-weight:600;cursor:pointer;padding:4px 0">🔤 Teksti</summary>
+<label for="txt">Teksti kaavioon</label>
+<textarea id="txt" rows="2" maxlength="80" placeholder="esim. MUMMO ♥" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit"></textarea>
+<div class="row"><button id="txtbtn" class="main">Lisää teksti</button>
+<select id="tsize" style="width:auto" aria-label="Tekstin koko"><option value="1">Pieni</option><option value="2">Iso</option><option value="b">Paksu</option></select></div>
+<small>Teksti tulee valitulla värillä. Uusi teksti sijoittuu aiemman kuvion alle.</small>
+<div id="tlist"></div>
+</details>
+</div>
 </section>
 
 <section>
@@ -74,7 +112,7 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
 </section>
 
 <section>
-<h2 style="font-size:18px;margin:0">🧦 Sukkatila</h2>
+<details><summary style="font-weight:600;cursor:pointer;padding:4px 0">🧦 Sukkatila</summary>
 <label for="ss">Sukan silmukkamäärä (koko kierros)</label>
 <div class="row" style="flex-wrap:nowrap">
  <button id="sminus" aria-label="Neljä silmukkaa vähemmän" style="min-width:52px">−</button>
@@ -88,11 +126,13 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
 <canvas id="sock" style="margin:auto;max-width:100%" aria-label="Esikatselu sukasta edestä sivulta"></canvas>
 <label>Koko kierros avattuna</label>
 <canvas id="round" style="width:100%;border:1px solid var(--line)"></canvas>
+</details>
 </section>
 
 <script>
 const $=id=>document.getElementById(id);
-let src,data,pal=[],grid=[],W=0,H=0,sel=1,hist=[],edited=false,flip=false;
+let src,data,pal=[],grid=[],W=0,H=0,sel=1,hist=[],edited=false,flip=false,own=false,texts=[];
+const YARN=['#f3ead9','#a8323e','#2b2622','#3f6f9f','#4d8a4a','#e0a93b','#c97b93','#8f8a86'];
 const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
 // värit verrataan CIELAB-avaruudessa, sävy painotettuna, jotta ruskea ja varjossa oleva valkoinen erottuvat
 const LIN=Array.from({length:256},(_,v)=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);
@@ -202,7 +242,141 @@ function siivoa(){
 }
 function ratio(){return clamp('gs',5,60,28)/clamp('gr',5,80,40)} // ruudun korkeus / leveys
 
+function fit(){$('zoom').value=Math.max(4,Math.min(30,Math.floor(($('wrap').clientWidth-50)/W)))}
+function ownUI(){
+  $('hbox').hidden=!own;$('txtbox').hidden=!own;$('colors').closest('.row').hidden=own;$('imgtools').hidden=own;$('cut').parentElement.hidden=own;
+  for(const id of ['clean','edge'])$(id).parentElement.hidden=own;
+  for(const el of [$('light'),$('light').previousElementSibling,$('light').nextElementSibling,$('thr').parentElement])el.hidden=own;
+  $('timg').setAttribute('aria-selected',!own);$('town').setAttribute('aria-selected',own);
+}
+function resize(){
+  const w=clamp('w',8,200,20),h=clamp('h',4,200,30),k=pal.length;
+  if(w===W&&h===H)return;
+  hist.push(snap());
+  const g=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=x<W&&y<H?grid[y*W+x]:0;g.push(v<k?v:0)}
+  grid=g;W=w;H=h;
+  $('w').value=W;$('h').value=H;fit();render();
+}
+// kummallakin välilehdellä on oma kaavionsa ja kumoamishistoriansa
+let stash=null;
+const pack=()=>({...snap(),hist,sel,flip});
+function unpack(t){
+  ({g:grid,p:pal,W,H,edited,own,hist,sel,flip}=t);texts=copyT(t.texts);
+  $('w').value=W;$('h').value=H;$('colors').value=pal.length;
+}
+function tab(o){
+  if(o===own)return;
+  mv=-1;const next=stash;stash=pack();
+  if(next)unpack(next);
+  else{own=true;W=20;H=20;grid=Array(400).fill(0);pal=YARN.slice(0,2);sel=1;edited=false;hist=[];flip=false;texts=[];
+    $('w').value=W;$('h').value=H;$('colors').value=2;$('drag').checked=true}
+  $('cropbox').hidden=true;$('msg').textContent='';
+  ownUI();showFlip();$('drag').onchange();fit();render();
+}
+// 5x7 pikselifontti, yksi base32-merkki per rivi
+const FONT={};
+'Aehhvhhh Buhhuhhu Cehggghe Duhhhhhu Evgguggv Fvgguggg Gehgnhhf Hhhhvhhh Ie44444e J72222ic Khikokih Lggggggv Mhrllhhh Nhhpljhh Oehhhhhe Puhhuggg Qehhhlid Ruhhukih Sfgge11u Tv444444 Uhhhhhhe Vhhhhha4 Whhhllla Xhha4ahh Yhhha444 Zv1248gv 0ehjlphe 14c4444e 2eh1248v 3v2421he 426aiv22 5vgu11he 668guhhe 7v124888 8ehhehhe 9ehhf12c .00000cc ,0000c48 !4444404 ?eh12404 -000v000 ♥0avve40'
+.split(' ').forEach(t=>FONT[t[0]]=[...t.slice(1)].map(c=>parseInt(c,32)));
+const AKS={'Ä':['A',[0,10,0]],'Ö':['O',[0,10,0]],'Å':['A',[4,10,4]]};
+// paksussa fontissa M, N ja W menisivät umpeen, joten ne on piirretty erikseen
+const WIDE={M:'99,119,127,107,99,99,99,99',N:'99,115,123,127,111,103,99,99',W:'99,99,99,99,107,127,119,99'};
+function glyph(c,top,bold){
+  const a=AKS[c],base=a?a[0]:c,g=FONT[base];if(!g)return null;
+  const acc=top?(a?(bold?[a[1][0]===4?4:10,0,0]:a[1]):[0,0,0]):[];
+  let full=[...acc,...g],l=4,r=0;
+  const all=full.reduce((x,v)=>x|v,0);
+  for(let b=0;b<5;b++)if(all&(1<<b)){l=Math.min(l,b);r=Math.max(r,b)}
+  // bitti 4 on vasemmanpuoleisin
+  let m=full.map(v=>{const row=[];for(let b=r;b>=l;b--)row.push(v>>b&1);return row});
+  if(!bold)return m;
+  if(WIDE[base]){
+    const w=WIDE[base].split(',').map(v=>[6,5,4,3,2,1,0].map(b=>v>>b&1));
+    const head=top?(a?[[0,1,1,0,1,1,0],[0,1,1,0,1,1,0],[0,0,0,0,0,0,0]]:[0,1,2].map(()=>Array(7).fill(0))):[];
+    return [...head,...w];
+  }
+  // paksu: jokainen ruutu levenee yhden silmukan oikealle ja yhden kerroksen alas
+  return Array.from({length:m.length+1},(_,y)=>Array.from({length:m[0].length+1},(_,x)=>m[y]?.[x]||m[y]?.[x-1]||m[y-1]?.[x]||m[y-1]?.[x-1]?1:0));
+}
+function lineBits(text,bold){
+  const chars=[...text.toUpperCase().replace(/❤/g,'♥').replace(/\uFE0F/g,'')],top=chars.some(c=>AKS[c])?3:0,rows=Array.from({length:7+top+(bold?1:0)},()=>[]),miss=[];
+  for(const c of chars){
+    if(c===' '){rows.forEach(r=>r.push(0,0,0));continue}
+    const g=glyph(c,top,bold);if(!g){miss.push(c);continue}
+    if(rows[0].length)rows.forEach(x=>x.push(0));
+    g.forEach((r,y)=>rows[y].push(...r));
+  }
+  return {rows,miss,w:rows[0].length};
+}
+$('txtbtn').onclick=()=>{
+  const bold=$('tsize').value==='b',k=+$('tsize').value||1,lines=$('txt').value.split('\n').map(t=>lineBits(t.trim(),bold)).filter(l=>l.w);
+  const miss=$('txt').value.split('\n').flatMap(t=>lineBits(t).miss);
+  if(!lines.length){$('msg').textContent='Kirjoita ensin teksti.';return}
+  const tw=Math.max(...lines.map(l=>l.w))*k,th=(lines.reduce((t,l)=>t+l.rows.length+1,0)-1)*k;
+  if(tw+2>200||th+4>200){$('msg').textContent='Teksti on liian pitkä. Jaa se useammalle riville tai valitse pieni koko.';return}
+  hist.push(snap());
+  let top=Infinity,bot=-1;grid.forEach((v,i)=>{if(v){const y=i/W|0;top=Math.min(top,y);bot=Math.max(bot,y)}});
+  const empty=bot<0,w=Math.max(W,tw+2),h0=Math.max(H,th+4),y0=empty?(h0-th)>>1:bot+3,h=empty?h0:Math.max(H,y0+th+1);
+  if(h>200){$('msg').textContent='Kaaviosta tulisi liian korkea. Poista jokin teksti ensin.';hist.pop();return}
+  const ox=empty?0:(w-W)>>1,g=Array(w*h).fill(0);
+  if(!empty){grid.forEach((v,i)=>g[Math.floor(i/W)*w+i%W+ox]=v);texts.forEach(t=>t.cells.forEach(c=>c[0]+=ox))}
+  const col=sel||1,cells=[];let y=y0;
+  for(const l of lines){
+    const x=(w-l.w*k)>>1;
+    l.rows.forEach((r,j)=>r.forEach((bit,i)=>{if(bit)for(let a=0;a<k;a++)for(let b=0;b<k;b++){const cx=x+i*k+b,cy=y+j*k+a,n=cy*w+cx;cells.push([cx,cy,g[n],col]);g[n]=col}}));
+    y+=(l.rows.length+1)*k;
+  }
+  texts.push({label:$('txt').value.trim().replace(/\s+/g,' '),cells});$('txt').value='';
+  grid=g;W=w;H=h;edited=true;$('w').value=W;$('h').value=H;mv=texts.length-1;fit();render();
+  $('msg').textContent=miss.length?'Näitä merkkejä ei ole: '+[...new Set(miss)].join(' '):'Teksti lisätty.';
+};
+let mv=-1; // siirrettävän tekstin numero, -1 = ei mitään
+// tekstit ovat päällekkäisiä kerroksia: nostetaan pois uusimmasta alkaen ja leimataan takaisin järjestyksessä
+function lift(from){
+  for(let n=texts.length-1;n>=from;n--)for(const [x,y,prev,col] of texts[n].cells)if(x>=0&&y>=0&&x<W&&y<H&&grid[y*W+x]===col)grid[y*W+x]=prev;
+}
+function stamp(from){
+  for(const t of texts.slice(from))for(const c of t.cells){const [x,y,,col]=c;if(x<W&&y<H){c[2]=grid[y*W+x];grid[y*W+x]=col}}
+}
+function removeText(n){
+  hist.push(snap());lift(n);texts.splice(n,1);stamp(n);mv=-1;
+  render();$('msg').textContent='Teksti poistettu. Kumoa palauttaa sen.';
+}
+// dx, dy ruutuina; teksti pysyy kaavion sisällä
+function moveText(dx,dy){
+  const t=texts[mv];if(!t)return false;
+  const xs=t.cells.map(c=>c[0]),ys=t.cells.map(c=>c[1]);
+  const lim=(d,a,b,max)=>d<0?Math.max(d,Math.min(0,-a)):Math.min(d,Math.max(0,max-1-b));
+  dx=lim(dx,Math.min(...xs),Math.max(...xs),W);dy=lim(dy,Math.min(...ys),Math.max(...ys),H);
+  if(!dx&&!dy)return false;
+  lift(mv);t.cells.forEach(c=>{c[0]+=dx;c[1]+=dy});stamp(mv);edited=true;return true;
+}
+function nudge(dx,dy){
+  const k=flip?-1:1,s=snap();
+  if(moveText(dx*k,dy*k)){remember(s);render();$('msg').textContent=''}
+  else $('msg').textContent='Teksti on jo reunassa. Lisää leveyttä tai korkeutta, niin saat tilaa.';
+}
+$('ml').onclick=()=>nudge(-1,0);$('mr').onclick=()=>nudge(1,0);$('mu').onclick=()=>nudge(0,-1);$('md').onclick=()=>nudge(0,1);
+const select=n=>{mv=n;$('msg').textContent='';render()};
+$('mok').onclick=()=>select(-1);
+function showTexts(){
+  $('tlist').replaceChildren(...texts.map((t,n)=>{
+    const d=document.createElement('div');d.className='row';d.style.cssText='flex-wrap:nowrap;margin-top:6px';
+    const a=document.createElement('span');a.textContent=t.label;a.style.cssText='flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    const b=document.createElement('button');b.textContent='🗑️';b.setAttribute('aria-label','Poista teksti '+t.label);b.onclick=()=>removeText(n);
+    const m=document.createElement('button');m.textContent='✋';m.setAttribute('aria-label','Siirrä teksti '+t.label);m.setAttribute('aria-pressed',n===mv);
+    if(n===mv){m.style.background='var(--acc)';m.style.color='#fff'}
+    m.onclick=()=>select(n===mv?-1:n);
+    d.append(a,m,b);return d}));
+  if(!own||!texts[mv])mv=-1;
+  $('movebar').hidden=mv<0;
+  if(mv>=0)$('mvname').textContent=`Siirretään: ${texts[mv].label}. Vedä kaaviossa tai käytä nuolia.`;
+  setTouch();
+}
+$('timg').onclick=()=>tab(false);
+$('town').onclick=()=>tab(true);
 function build(){
+  if(own)return resize();
   if(edited)hist.push(snap());
   const iw=src.width,ih=src.height;
   // rajataan aina kuvioon; taustan erottelu omaksi värikseen on valinnainen
@@ -236,10 +410,11 @@ function build(){
   if($('edge').checked)korosta(out,bg,adj,bx,by,bw,bh);
   if($('clean').checked)siivoa();
   pal=out;if(sel>=pal.length)sel=0;edited=false;
-  $('zoom').value=Math.max(4,Math.min(30,Math.floor(($('wrap').clientWidth-50)/W)));
+  fit();
   render();
 }
-const snap=()=>({g:grid.slice(),p:pal.slice(),W,H,edited});
+const copyT=l=>(l||[]).map(t=>({...t,cells:t.cells.map(c=>c.slice())}));
+const snap=()=>({g:grid.slice(),p:pal.slice(),W,H,edited,own,texts:copyT(texts)});
 
 function paint(cv,cw,margin){
   const ch=cw*ratio(),x=cv.getContext('2d');
@@ -282,8 +457,8 @@ function sock(){
   $('sinfo').textContent=m.join(' ');
 }
 function render(){
-  sock();
-  $('wr').value=W;
+  sock();showTexts();
+  $('wr').value=W;$('hr').value=H;
   paint($('c'),+$('zoom').value,24);
   const cm=(n,g)=>(n*10/g).toFixed(1).replace('.',',');
   $('info').textContent=`${W} silmukkaa × ${H} kerrosta · noin ${cm(W,clamp('gs',5,60,28))} × ${cm(H,clamp('gr',5,80,40))} cm`;
@@ -297,19 +472,76 @@ function render(){
       i.onchange=()=>{hist.push(snap());pal[n]=i.value;edited=true;render()};
       const m=document.createElement('em');m.textContent='✎';d.append(m,i)}
     return d}));
+  $('del').replaceChildren();
+  if(own){
+    if(pal.length<8){const a=document.createElement('button');a.textContent='+';a.setAttribute('aria-label','Lisää väri');a.style.cssText='width:44px;height:40px;font-size:22px;padding:0';
+      a.onclick=()=>{hist.push(snap());pal.push(YARN.find(c=>!pal.includes(c))||'#777777');sel=pal.length-1;$('colors').value=pal.length;render()};$('pal').append(a)}
+    if(pal.length>2){const r=document.createElement('button');r.textContent='🗑️ Poista valittu väri';r.style.cssText='font-size:14px;padding:6px 10px';
+      let armed=0;
+      r.onclick=()=>{
+        if(!armed){armed=Date.now();r.textContent='Poistetaanko? Napauta uudelleen';r.style.background='var(--acc)';r.style.color='#fff';
+          setTimeout(()=>{if(r.isConnected){armed=0;r.textContent='🗑️ Poista valittu väri';r.style.background=r.style.color=''}},3000);return}
+        if(Date.now()-armed<400)return; // tuplanapautus ei riitä
+        hist.push(snap());const x=sel;const f=v=>v===x?0:v>x?v-1:v;grid=grid.map(f);texts.forEach(t=>t.cells.forEach(c=>{c[2]=f(c[2]);c[3]=f(c[3])}));pal.splice(x,1);sel=Math.min(x,pal.length-1);$('colors').value=pal.length;render()};$('del').append(r)}
+  }
   $('undo').disabled=!hist.length;
 }
-$('c').onclick=e=>{
-  const r=e.target.getBoundingClientRect(),cw=+$('zoom').value;
-  const x=Math.floor(((e.clientX-r.left)*e.target.width/r.width-24)/cw),y=Math.floor(((e.clientY-r.top)*e.target.height/r.height-24)/(cw*ratio()));
-  if(x<0||y<0||x>=W||y>=H)return;
-  const i=flip?W*H-1-(y*W+x):y*W+x;if(grid[i]===sel)return;
-  hist.push(snap());if(hist.length>50)hist.shift();grid[i]=sel;edited=true;render();
-};
+function paintAt(e){
+  const c=$('c'),r=c.getBoundingClientRect(),cw=+$('zoom').value;
+  const x=Math.floor(((e.clientX-r.left)*c.width/r.width-24)/cw),y=Math.floor(((e.clientY-r.top)*c.height/r.height-24)/(cw*ratio()));
+  if(x<0||y<0||x>=W||y>=H)return false;
+  const i=flip?W*H-1-(y*W+x):y*W+x,ids=[i];
+  if(own&&$('mirror').checked)ids.push(Math.floor(i/W)*W+(W-1-i%W));
+  let ch=false;for(const n of ids)if(grid[n]!==sel){grid[n]=sel;ch=true}
+  if(ch)edited=true;return ch;
+}
+const remember=s=>{hist.push(s);if(hist.length>50)hist.shift()};
+$('c').onclick=e=>{if(mv>=0||own&&$('drag').checked)return;const s=snap();if(paintAt(e)){remember(s);render()}};
+let stroke=null;
+const cellAt=e=>{const c=$('c'),r=c.getBoundingClientRect(),cw=+$('zoom').value,k=flip?-1:1;return [k*Math.floor((e.clientX-r.left)*c.width/r.width/cw),k*Math.floor((e.clientY-r.top)*c.height/r.height/(cw*ratio()))]};
+$('c').onpointerdown=e=>{
+  if(mv>=0){$('c').setPointerCapture(e.pointerId);stroke={s:snap(),ch:false,at:cellAt(e)};return}
+  if(!own||!$('drag').checked)return;$('c').setPointerCapture(e.pointerId);stroke={s:snap(),ch:false};if(paintAt(e)){stroke.ch=true;paint($('c'),+$('zoom').value,24)}};
+$('c').onpointermove=e=>{
+  if(stroke?.at){
+    const p=cellAt(e),t=texts[mv],was=t?.cells[0].slice();
+    if(moveText(p[0]-stroke.at[0],p[1]-stroke.at[1])){stroke.at[0]+=t.cells[0][0]-was[0];stroke.at[1]+=t.cells[0][1]-was[1];stroke.ch=true;paint($('c'),+$('zoom').value,24)}
+    return;
+  }
+  if(stroke&&paintAt(e)){stroke.ch=true;paint($('c'),+$('zoom').value,24)}};
+$('c').onpointerup=$('c').onpointercancel=()=>{if(stroke?.ch){remember(stroke.s);render()}stroke=null};
+function setTouch(){$('c').style.touchAction=own&&($('drag').checked||mv>=0)?'none':'auto'}
+$('drag').onchange=()=>{$('drawbox').hidden=!own;if($('drag').checked&&mv>=0)select(-1);setTouch()};
+$('drag').onchange();
+// yksi sormi piirtää (tai siirtää tekstiä), kaksi sormea liikuttaa näkymää
+{
+  const c=$('c'),down=c.onpointerdown,move=c.onpointermove,up=c.onpointerup,pts=new Map();
+  let pan=false;
+  const mid=()=>{const v=[...pts.values()];return [(v[0][0]+v[1][0])/2,(v[0][1]+v[1][1])/2]};
+  c.onpointerdown=e=>{
+    if(e.isPrimary){pts.clear();pan=false}
+    pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2&&c.style.touchAction==='none'){
+      pan=true;c.setPointerCapture(e.pointerId);
+      // ensimmäisen sormen ehtimä jälki perutaan
+      if(stroke?.ch){grid=stroke.s.g.slice();texts=copyT(stroke.s.texts);render()}
+      stroke=null;return;
+    }
+    if(!pan)down(e);
+  };
+  c.onpointermove=e=>{
+    if(!pan){if(pts.has(e.pointerId))pts.set(e.pointerId,[e.clientX,e.clientY]);return move(e)}
+    if(!pts.has(e.pointerId)||pts.size<2)return;
+    const a=mid();pts.set(e.pointerId,[e.clientX,e.clientY]);const b=mid(),w=$('wrap'),dy=a[1]-b[1],top=w.scrollTop;
+    w.scrollLeft+=a[0]-b[0];w.scrollTop+=dy;
+    const rest=dy-(w.scrollTop-top);if(Math.abs(rest)>=1)window.scrollBy(0,rest); // kaavion reunassa vierii koko sivu
+  };
+  c.onpointerup=c.onpointercancel=e=>{pts.delete(e.pointerId);if(pan){if(!pts.size)pan=false;return}up(e)};
+}
 function showFlip(){$('flip').setAttribute('aria-pressed',flip);$('flip').textContent=flip?'🔄 Käännetty':'🔄 Käännä'}
 $('flip').onclick=()=>{flip=!flip;showFlip();render()};
-$('undo').onclick=()=>{const s=hist.pop();if(!s)return;grid=s.g;pal=s.p;W=s.W;H=s.H;edited=s.edited;$('w').value=W;$('colors').value=pal.length;render()};
-for(const id of ['w','colors','thr','gs','gr','cut','light','clean','edge'])$(id).onchange=()=>{build();if(hist.length)$('msg').textContent='Kaavio laskettiin uudelleen. Käsin tehdyt korjaukset saa takaisin Kumoa-napilla.'};
+$('undo').onclick=()=>{mv=-1;const s=hist.pop();if(!s)return;grid=s.g;pal=s.p;W=s.W;H=s.H;edited=s.edited;own=!!s.own;texts=copyT(s.texts);ownUI();$('h').value=H;$('w').value=W;$('colors').value=pal.length;render()};
+for(const id of ['w','h','colors','thr','gs','gr','cut','light','clean','edge'])$(id).onchange=()=>{build();if(hist.length&&!own)$('msg').textContent='Kaavio laskettiin uudelleen. Käsin tehdyt korjaukset saa takaisin Kumoa-napilla.'};
 $('zoom').oninput=render;
 $('ss').onchange=$('rep').onchange=sock;
 const setS=n=>{$('ss').value=Math.min(120,Math.max(16,n));sock()};
@@ -321,6 +553,12 @@ $('minus').onclick=()=>setW(clamp('w',8,200,60)-1);
 $('plus').onclick=()=>setW(clamp('w',8,200,60)+1);
 $('wr').oninput=()=>$('w').value=$('wr').value;
 $('wr').onchange=()=>setW(+$('wr').value);
+const setH=n=>{$('h').value=Math.min(200,Math.max(4,n));$('h').onchange()};
+$('hminus').onclick=()=>setH(clamp('h',4,200,30)-1);
+$('hplus').onclick=()=>setH(clamp('h',4,200,30)+1);
+$('hr').oninput=()=>$('h').value=$('hr').value;
+$('hr').onchange=()=>setH(+$('hr').value);
+for(const id of ['gs','gr'])$(id).addEventListener('change',()=>{if(own)render()});
 let box,drag=null; // box = [vasen, ylä, oikea, ala] canvasin pikseleinä
 const scale=()=>$('cv').width/$('cv').getBoundingClientRect().width;
 function drawCrop(){
@@ -356,7 +594,7 @@ $('cropno').onclick=()=>$('cropbox').hidden=true;
 $('file').onchange=e=>{
   const f=e.target.files[0];if(!f)return;
   const url=URL.createObjectURL(f),img=new Image();
-  img.onload=()=>{setImage(img);URL.revokeObjectURL(url);hist=[];edited=false;$('cropbox').hidden=true;$('msg').textContent='';const p=isPhoto();$('colors').value=p?4:autoColors();$('light').value=p?50:0;build()};
+  img.onload=()=>{setImage(img);URL.revokeObjectURL(url);hist=[];edited=false;own=false;texts=[];ownUI();$('drag').onchange();$('cropbox').hidden=true;$('msg').textContent='';const p=isPhoto();$('colors').value=p?4:autoColors();$('light').value=p?50:0;build()};
   img.onerror=()=>{$('msg').textContent='Kuvaa ei voitu avata. Kokeile JPG- tai PNG-kuvaa.'};
   img.src=url;
 };
@@ -377,8 +615,8 @@ $('save').onclick=()=>{
   const cv=document.createElement('canvas');paint(cv,Math.max(10,Math.min(24,Math.floor(2400/W))),28);
   cv.toBlob(async b=>{try{await downloads.save({filename:`neulekaavio-${W}s.png`,data:b});$('msg').textContent='Tallennus aloitettu.'}catch(e){$('msg').textContent='Tallennus peruttiin tai ei onnistunut.'}},'image/png');
 };
-const state=()=>({img:src.toDataURL('image/jpeg',.9),s:snap(),f:['w','colors','thr','gs','gr','zoom','ss','rep','light'].map(i=>$(i).value),cut:$('cut').checked,clean:$('clean').checked,edge:$('edge').checked,flip});
+const state=()=>({img:src.toDataURL('image/jpeg',.9),s:snap(),f:['w','colors','thr','gs','gr','zoom','ss','rep','light'].map(i=>$(i).value),cut:$('cut').checked,clean:$('clean').checked,edge:$('edge').checked,flip,stash:stash&&{...stash,hist:[]}});
 window.claude?.hot?.snapshot(state);
-window.claude?.hot?.ready(d=>{if(!d?.img)return;const i=new Image();i.onload=()=>{setImage(i);if(d.f.length>9)d.f.splice(2,1);['w','colors','thr','gs','gr','zoom','ss','rep','light'].forEach((id,n)=>$(id).value=d.f[n]);$('cut').checked=d.cut!==false;$('clean').checked=d.clean!==false;$('edge').checked=!!d.edge;flip=!!d.flip;showFlip();({g:grid,p:pal,W,H,edited}=d.s);render()};i.src=d.img});
+window.claude?.hot?.ready(d=>{if(!d?.img)return;const i=new Image();i.onload=()=>{setImage(i);if(d.f.length>9)d.f.splice(2,1);['w','colors','thr','gs','gr','zoom','ss','rep','light'].forEach((id,n)=>$(id).value=d.f[n]);$('cut').checked=d.cut!==false;$('clean').checked=d.clean!==false;$('edge').checked=!!d.edge;flip=!!d.flip;showFlip();({g:grid,p:pal,W,H,edited}=d.s);own=!!d.s.own;texts=copyT(d.s.texts);stash=d.stash||null;$('h').value=H;ownUI();render()};i.src=d.img});
 </script>
 </body></html>
