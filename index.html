@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neulekaavio kuvasta</title>
+<meta name="claude:search" content="Työkalu, joka muuttaa kuvan neulekaavioksi. Valitse kuva, silmukkamäärä ja värien määrä, korjaa ruutuja napauttamalla ja tallenna kaavio PNG-kuvana. Knitting chart maker.">
+<style>
+:root{--bg:#faf7f2;--card:#fff;--fg:#2b2622;--mut:#776d64;--line:#ddd3c8;--acc:#9b3d4a}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1a18;--card:#282421;--fg:#efe9e2;--mut:#aa9f94;--line:#443d37;--acc:#d7808c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,sans-serif;padding:14px;max-width:760px;margin-inline:auto}
+h1{font-size:22px;margin:4px 0 12px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+label{display:block;margin:10px 0 4px;font-weight:600;font-size:14px}
+input[type=number],select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+input[type=range]{width:100%;accent-color:var(--acc)}
+button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.main{background:var(--acc);border-color:var(--acc);color:#fff;display:inline-block;margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.col{flex:1;min-width:0}
+.sw{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px;border:2px solid transparent;border-radius:10px;font-size:12px}
+.sw.on{border-color:var(--acc)}.sw button{width:44px;height:40px;padding:0;border:1px solid #888}
+.sw input{position:absolute;left:5px;top:5px;width:44px;height:40px;opacity:0;cursor:pointer}
+.sw em{position:absolute;right:0;top:-6px;font-style:normal;background:var(--acc);color:#fff;border-radius:50%;width:18px;height:18px;text-align:center;line-height:18px}
+#wrap{overflow:auto;max-height:70vh;background:#fff;border-radius:8px;border:1px solid var(--line)}canvas{display:block}
+[hidden]{display:none!important}small,.mut{color:var(--mut)}
+</style></head><body>
+<h1>🧶 Neulekaavio kuvasta</h1>
+
+<section>
+<label class="file main">Valitse kuva<input id="file" type="file" accept="image/*" hidden></label>
+<button id="cropbtn">✂️ Rajaa</button>
+<div id="cropbox" hidden>
+ <div style="margin:10px 0 6px"><small>Säädä laatikkoa kulmista. Keskeltä voit siirtää koko laatikkoa.</small></div>
+ <canvas id="cv" style="max-width:100%;max-height:60vh;margin:auto;touch-action:none;border:1px solid var(--line)"></canvas>
+ <div class="row" style="margin-top:8px"><button id="cropok" class="main">Käytä rajausta</button><button id="cropall">Koko kuva</button><button id="cropno">Peruuta</button></div>
+</div>
+<div class="mut" style="margin-top:6px"><small>Parhaiten toimii selkeä kuvio yksivärisellä taustalla. Kuva pysyy omalla laitteellasi. Aluksi näkyy esimerkkisydän.</small></div>
+<label for="w">Leveys silmukoina</label>
+<div class="row" style="flex-wrap:nowrap">
+ <button id="minus" aria-label="Yksi silmukka vähemmän" style="min-width:52px">−</button>
+ <input id="w" type="number" min="8" max="200" value="60" inputmode="numeric" style="text-align:center">
+ <button id="plus" aria-label="Yksi silmukka lisää" style="min-width:52px">+</button>
+</div>
+<input id="wr" type="range" min="8" max="120" value="60" aria-label="Leveys liukusäätimellä">
+<div class="row">
+ <div class="col"><label for="colors">Värejä</label><select id="colors"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+</div>
+<label style="font-weight:400"><input id="cut" type="checkbox"> Erota tausta omaksi värikseen</label>
+</section>
+
+<section>
+<div id="info" style="font-weight:600;margin-bottom:8px"></div>
+<div class="row" id="pal"></div>
+<div class="mut"><small>Valitse väri ja napauta ruutua korjataksesi. Napauta valittua väriä uudelleen, niin voit vaihtaa sen.</small></div>
+<label for="zoom">Suurennus</label><input id="zoom" type="range" min="4" max="30" value="10">
+<div id="wrap"><canvas id="c"></canvas></div>
+<div class="row" style="margin-top:10px">
+ <button id="save" class="main" hidden>Tallenna PNG</button>
+ <button id="undo" disabled>Kumoa</button>
+ <button id="flip" aria-pressed="false">🔄 Käännä</button>
+</div>
+<div id="msg" class="mut" role="status"></div>
+</section>
+
+<section>
+<details><summary style="font-weight:600;cursor:pointer;padding:4px 0">Lisäasetukset</summary>
+<label style="font-weight:400"><input id="clean" type="checkbox" checked> Siivoa yksittäiset ruudut</label>
+<label style="font-weight:400"><input id="edge" type="checkbox"> Korosta ääriviivoja</label>
+<label for="light">Vaaleus</label><input id="light" type="range" min="0" max="80" value="0"><small>Jos valkoinen näyttää ruskealta, liu'uta oikealle.</small>
+<div><label for="thr">Kuvion paksuus</label><input id="thr" type="range" min="15" max="75" value="55"><small>Liu'uta oikealle, jos ohuet viivat katoavat.</small></div>
+<label>Neuletiheys / 10 cm</label>
+<div class="row">
+ <div class="col"><small>silmukkaa</small><input id="gs" type="number" min="5" max="60" value="28"></div>
+ <div class="col"><small>kerrosta</small><input id="gr" type="number" min="5" max="80" value="40"></div>
+</div>
+</details>
+</section>
+
+<section>
+<h2 style="font-size:18px;margin:0">🧦 Sukkatila</h2>
+<label for="ss">Sukan silmukkamäärä (koko kierros)</label>
+<input id="ss" type="number" min="16" max="120" value="60" inputmode="numeric">
+<label for="rep">Sijoittelu</label>
+<select id="rep"><option value="all">Toista kuviota varren ympäri</option><option value="one">Yksi kuva edessä</option></select>
+<div id="sinfo" style="margin:8px 0" role="status"></div>
+<canvas id="sock" style="margin:auto;max-width:100%" aria-label="Esikatselu sukasta edestä sivulta"></canvas>
+<label>Koko kierros avattuna</label>
+<canvas id="round" style="width:100%;border:1px solid var(--line)"></canvas>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+let src,data,pal=[],grid=[],W=0,H=0,sel=1,hist=[],edited=false,flip=false;
+const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+// värit verrataan CIELAB-avaruudessa, sävy painotettuna, jotta ruskea ja varjossa oleva valkoinen erottuvat
+const LIN=Array.from({length:256},(_,v)=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+function toLab(a,i=0){
+  const r=LIN[a[i]|0],g=LIN[a[i+1]|0],b=LIN[a[i+2]|0],f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  const X=f((.4124*r+.3576*g+.1805*b)/.9505),Y=f(.2126*r+.7152*g+.0722*b),Z=f((.0193*r+.1192*g+.9505*b)/1.089);
+  return [116*Y-16,750*(X-Y),300*(Y-Z)];
+}
+const dist=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+const clamp=(id,a,b,d)=>Math.min(b,Math.max(a,Math.round(+$(id).value)||d));
+
+let full,bgref;
+function setImage(img){
+  const s=Math.min(1,1600/Math.max(img.width,img.height));
+  full=document.createElement('canvas');full.width=Math.max(1,Math.round(img.width*s));full.height=Math.max(1,Math.round(img.height*s));
+  const x=full.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,full.width,full.height);x.drawImage(img,0,0,full.width,full.height);
+  bgref=null;use(0,0,full.width,full.height);
+  // taustan väri päätellään koko kuvan reunoista, jotta rajaus ei sotke sitä
+  const w=src.width,h=src.height,edge=[];
+  for(let i=0;i<w;i++)edge.push(i,(h-1)*w+i);
+  for(let j=0;j<h;j++)edge.push(j*w,j*w+w-1);
+  bgref=[0,1,2].map(k=>edge.map(i=>data[i*4+k]).sort((a,b)=>a-b)[edge.length>>1]);
+}
+function use(cx,cy,cw,ch){
+  const s=Math.min(1,600/Math.max(cw,ch));
+  src=document.createElement('canvas');src.width=Math.max(1,Math.round(cw*s));src.height=Math.max(1,Math.round(ch*s));
+  const x=src.getContext('2d',{willReadFrequently:true});x.drawImage(full,cx,cy,cw,ch,0,0,src.width,src.height);
+  data=x.getImageData(0,0,src.width,src.height).data;
+}
+// tausta = reunoista alkava yhtenäinen, reunan väriä lähellä oleva alue
+function mask(){
+  const w=src.width,h=src.height,m=new Uint8Array(w*h),edge=[];
+  for(let x=0;x<w;x++)edge.push(x,(h-1)*w+x);
+  for(let y=0;y<h;y++)edge.push(y*w,y*w+w-1);
+  const ref=bgref;
+  const like=i=>Math.max(Math.abs(data[i*4]-ref[0]),Math.abs(data[i*4+1]-ref[1]),Math.abs(data[i*4+2]-ref[2]))<=18;
+  const st=edge.filter(like);st.forEach(i=>m[i]=1);
+  const push=i=>{if(!m[i]&&like(i)){m[i]=1;st.push(i)}};
+  while(st.length){const i=st.pop(),x=i%w;if(x>0)push(i-1);if(x<w-1)push(i+1);if(i>=w)push(i-w);if(i<w*(h-1))push(i+w)}
+  return m;
+}
+function isPhoto(){
+  const b={};let n=0;
+  for(let i=0;i<data.length;i+=4*7){const k=[0,1,2].map(j=>data[i+j]>>5).join();b[k]=(b[k]||0)+1;n++}
+  let sum=0,used=0;for(const v of Object.values(b).sort((a,c)=>c-a)){sum+=v;used++;if(sum>=n*.92)break}
+  return used>6;
+}
+function adjust(){
+  const g=1-$('light').value/120,t=Array.from({length:256},(_,v)=>Math.round(v+(255*(v/255)**g-v)*Math.min(1,(v/140)**2)));
+  return data.map((v,i)=>i%4==3?v:t[v]);
+}
+// pienin värimäärä, joka kuvaa piirroksen värit riittävän tarkasti
+function autoColors(){
+  const step=4*Math.max(1,Math.floor(data.length/4/3000)),px=[];
+  for(let i=0;i<data.length;i+=step)px.push(toLab(data,i));
+  for(let k=2;k<6;k++){
+    const {cen}=quantize(k,null,data);
+    if(px.reduce((t,p)=>t+Math.min(...cen.map(c=>dist(p,c))),0)/px.length<60)return k;
+  }
+  return 6;
+}
+function quantize(k,m,data){
+  const px=[];const step=Math.max(1,Math.floor(data.length/4/6000));
+  for(let i=0;i<data.length;i+=4*step)if(!m||!m[i/4]){const p=toLab(data,i);p.rgb=[data[i],data[i+1],data[i+2]];px.push(p)}
+  const bins={};for(const p of px){const key=p.rgb.map(v=>v>>4).join();(bins[key]||=[]).push(p)}
+  let cen=[Object.values(bins).sort((a,b)=>b.length-a.length)[0][0]];
+  while(cen.length<k){let best=px[0],bd=-1;for(const p of px){const d=Math.min(...cen.map(c=>dist(p,c)));if(d>bd){bd=d;best=p}}cen.push(best)}
+  for(let it=0;it<15;it++){
+    const sum=cen.map(()=>[0,0,0,0]);
+    for(const p of px){const s=sum[near(p,cen)];s[0]+=p[0];s[1]+=p[1];s[2]+=p[2];s[3]++}
+    cen=cen.map((c,i)=>sum[i][3]?[0,1,2].map(j=>sum[i][j]/sum[i][3]):c);
+  }
+  const rgb=cen.map(()=>[0,0,0,0]);
+  for(const p of px){const s=rgb[near(p,cen)];s[0]+=p.rgb[0];s[1]+=p.rgb[1];s[2]+=p.rgb[2];s[3]++}
+  return {cen,colors:rgb.map(s=>hex(s.slice(0,3).map(v=>v/(s[3]||1))))};
+}
+function near(p,cen){let b=0,bd=Infinity;cen.forEach((c,n)=>{const d=dist(p,c);if(d<bd){bd=d;b=n}});return b}
+// ääriviiva = kuvion reunaruutu tai selvästi naapuriaan tummempi ruutu -> tummin väri
+function korosta(out,bg,adj,bx,by,bw,bh){
+  const iw=src.width,L=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const x0=bx+Math.floor(x*bw/W),x1=Math.max(x0+1,bx+Math.floor((x+1)*bw/W)),y0=by+Math.floor(y*bh/H),y1=Math.max(y0+1,by+Math.floor((y+1)*bh/H));
+    let t=0,n=0;for(let j=y0;j<y1&&j<src.height;j++)for(let i=x0;i<x1&&i<iw;i++){const q=(j*iw+i)*4;t+=.3*adj[q]+.59*adj[q+1]+.11*adj[q+2];n++}
+    L.push(t/(n||1));
+  }
+  const lum=c=>.3*parseInt(c.slice(1,3),16)+.59*parseInt(c.slice(3,5),16)+.11*parseInt(c.slice(5,7),16);
+  let dark=-1;out.forEach((c,k)=>{if(k!==bg&&(dark<0||lum(c)<lum(out[dark])))dark=k});
+  if(dark<0)return;
+  const old=grid.slice();
+  for(let i=0;i<old.length;i++){
+    if(old[i]===bg)continue;
+    const x=i%W,nb=[x>0?i-1:-1,x<W-1?i+1:-1,i-W,i+W].filter(j=>j>=0&&j<old.length);
+    if(nb.some(j=>old[j]===bg||L[j]-L[i]>45))grid[i]=dark;
+  }
+}
+// ruutu, jolla ei ole yhtään samanväristä naapuria (8 suuntaa), saa naapurien yleisimmän värin
+function siivoa(){
+  const old=grid.slice();
+  for(let i=0;i<old.length;i++){
+    const x=i%W,y=i/W|0,cnt={};
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const a=x+dx,b=y+dy;if((!dx&&!dy)||a<0||b<0||a>=W||b>=H)continue;
+      const v=old[b*W+a];cnt[v]=(cnt[v]||0)+1}
+    const e=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+    if(e.length&&!cnt[old[i]])grid[i]=+e[0][0];
+  }
+}
+function ratio(){return clamp('gs',5,60,28)/clamp('gr',5,80,40)} // ruudun korkeus / leveys
+
+function build(){
+  if(edited)hist.push(snap());
+  const iw=src.width,ih=src.height;
+  // rajataan aina kuvioon; taustan erottelu omaksi värikseen on valinnainen
+  let m=mask(),bx=0,by=0,bw=iw,bh=ih;
+  {
+    let a=iw,b=ih,c=-1,d=-1,n=0;
+    for(let i=0;i<m.length;i++)if(!m[i]){const x=i%iw,y=i/iw|0;n++;a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}
+    if(n>=m.length*.02){const p=Math.round(Math.max(c-a,d-b)*.03);bx=Math.max(0,a-p);by=Math.max(0,b-p);bw=Math.min(iw,c+p+1)-bx;bh=Math.min(ih,d+p+1)-by}
+    if(!$('cut').checked||n<m.length*.02)m=null;
+  }
+  const adj=adjust();
+  const {cen,colors}=quantize(+$('colors').value-(m?1:0)||1,m,adj);
+  const lab=new Uint8Array(iw*ih),off=m?1:0,tot=Array(cen.length+off).fill(0);
+  for(let i=0;i<lab.length;i++){if(m&&m[i]){lab[i]=0;continue}lab[i]=near(toLab(adj,i*4),cen)+off;tot[lab[i]]++}
+  const reuna=tot.map(()=>0);
+  for(let i=0;i<lab.length;i++){const x=i%iw,y=i/iw|0;if((x==0||y==0||x==iw-1||y==ih-1)&&!(m&&m[i]))reuna[lab[i]]++}
+  let bg=reuna.indexOf(Math.max(...reuna));
+  const out=colors;
+  if(m){bg=0;out.unshift('#a9c6d9')}
+  W=clamp('w',8,200,60);H=Math.max(1,Math.min(400,Math.round(W*bh/bw/ratio())));
+  const thr=1-$('thr').value/100;
+  grid=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const x0=bx+Math.floor(x*bw/W),x1=Math.max(x0+1,bx+Math.floor((x+1)*bw/W)),y0=by+Math.floor(y*bh/H),y1=Math.max(y0+1,by+Math.floor((y+1)*bh/H));
+    const cnt=out.map(()=>0);let n=0;
+    for(let j=y0;j<y1&&j<ih;j++)for(let i=x0;i<x1&&i<iw;i++){cnt[lab[j*iw+i]]++;n++}
+    let o=-1;cnt.forEach((c,k)=>{if(k!==bg&&(o<0||c>cnt[o]))o=k});
+    const v=o<0?bg:(n-cnt[bg])/n>=thr?o:bg;
+    grid.push(v);
+  }
+  if($('edge').checked)korosta(out,bg,adj,bx,by,bw,bh);
+  if($('clean').checked)siivoa();
+  pal=out;if(sel>=pal.length)sel=0;edited=false;
+  $('zoom').value=Math.max(4,Math.min(30,Math.floor(($('wrap').clientWidth-50)/W)));
+  render();
+}
+const snap=()=>({g:grid.slice(),p:pal.slice(),W,H,edited});
+
+function paint(cv,cw,margin){
+  const ch=cw*ratio(),x=cv.getContext('2d');
+  cv.width=Math.round(W*cw+margin*2);cv.height=Math.round(H*ch+margin*2);
+  x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
+  grid.forEach((v,n)=>{const i=flip?grid.length-1-n:n;x.fillStyle=pal[v];x.fillRect(margin+(i%W)*cw,margin+Math.floor(i/W)*ch,Math.ceil(cw),Math.ceil(ch))});
+  const line=(a,b,c,d,major)=>{x.strokeStyle=major?'#222':'rgba(128,128,128,.55)';x.lineWidth=major?1.5:.7;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()};
+  // numerointi neulontasuunnassa: oikealta vasemmalle, alhaalta ylös
+  for(let i=0;i<=W;i++){const X=margin+(W-i)*cw;line(X,margin,X,margin+H*ch,i%10==0)}
+  for(let j=0;j<=H;j++){const Y=margin+(H-j)*ch;line(margin,Y,margin+W*cw,Y,j%10==0)}
+  if(margin){x.fillStyle='#222';x.font='11px sans-serif';x.textAlign='center';x.textBaseline='middle';
+    for(let i=1;i<=W;i++)if(i==1||i%10==0){const X=margin+(W-i+.5)*cw;x.fillText(i,X,margin/2);x.fillText(i,X,cv.height-margin/2)}
+    for(let j=1;j<=H;j++)if(j==1||j%10==0){const Y=margin+(H-j+.5)*ch;x.fillText(j,margin/2,Y);x.fillText(j,cv.width-margin/2,Y)}}
+}
+function sock(){
+  if(!grid.length)return;
+  const S=clamp('ss',16,120,60),one=$('rep').value==='one',cnt=pal.map((_,n)=>grid.filter(v=>v===n).length),edge=pal.map((_,n)=>grid.filter((v,i)=>v===n&&(i<W||i>=W*(H-1)||i%W===0||i%W===W-1)).length),bg=edge.indexOf(Math.max(...edge));
+  const other=pal.map((_,n)=>n).filter(n=>n!==bg).sort((a,b)=>cnt[b]-cnt[a])[0]??bg;
+  const off=Math.floor((S/2-W)/2);
+  // sarake 0..S-1; etupuoli on sarakkeet 0..S/2-1
+  const at=(c,r)=>{if(!one)return grid[r*W+c%W];const k=((c-off)%S+S)%S;return k<W?grid[r*W+k]:bg};
+  const cw=6,ch=cw*ratio();
+  const rv=$('round');rv.width=S*cw;rv.height=Math.round(H*ch);const x=rv.getContext('2d');
+  for(let r=0;r<H;r++)for(let c=0;c<S;c++){x.fillStyle=pal[at(c,r)];x.fillRect(c*cw,r*ch,cw+.5,ch+.5)}
+  const F=Math.round(S/2),legW=F*cw,legH=Math.max(H*ch,legW*1.3),cuff=18,foot=legW*.9,toe=legW*1.1;
+  const sv=$('sock');sv.width=Math.round(legW+toe+8);sv.height=Math.round(cuff+legH+foot+8);
+  const y=sv.getContext('2d'),L=4,R=L+legW,T=4,A=T+cuff+legH,B=A+foot,E=R+toe;
+  const o=new Path2D();o.moveTo(L,T);o.lineTo(R,T);o.lineTo(R,A);o.quadraticCurveTo(R,A+foot*.15,R+toe*.3,A+foot*.15);
+  o.lineTo(E-foot*.4,A+foot*.15);o.bezierCurveTo(E,A+foot*.15,E,B,E-foot*.4,B);o.lineTo(L+foot*.5,B);o.quadraticCurveTo(L,B,L,A+foot*.4);o.closePath();
+  y.save();y.clip(o);y.fillStyle=pal[bg];y.fillRect(0,0,sv.width,sv.height);
+  for(let r=0;r*ch<legH;r++)for(let c=0;c<F;c++){if(one&&r>=H)continue;y.fillStyle=pal[at(c,r%H)];y.fillRect(L+c*cw,T+cuff+r*ch,cw+.5,Math.min(ch+.5,legH-r*ch))}
+  y.fillStyle=pal[other];y.fillRect(L,T,legW,cuff);
+  y.beginPath();y.arc(L,B,foot*.6,0,7);y.fill();y.fillRect(E-foot*.5,A,foot,foot*1.2);
+  y.restore();y.strokeStyle='#555';y.lineWidth=2;y.stroke(o);
+  const m=[];
+  if(one){if(W>F)m.push(`Kuva (${W} s) on leveämpi kuin sukan etupuoli (${F} s), joten se jatkuu sivuille.`);if(W>S)m.push('Kuva ei mahdu kierrokselle. Pienennä leveyttä.')}
+  else if(S%W){const d=[];for(let i=8;i<=S;i++)if(S%i===0)d.push(i);m.push(`${W} s ei mene tasan ${S} silmukkaan, joten saumaan jää vajaa kuvio. Sopivia leveyksiä: ${d.join(', ')||'ei löydy'}.`)}
+  else m.push(`Kuvio toistuu ${S/W} kertaa kierroksella.`);
+  $('sinfo').textContent=m.join(' ');
+}
+function render(){
+  sock();
+  $('wr').value=W;
+  paint($('c'),+$('zoom').value,24);
+  const cm=(n,g)=>(n*10/g).toFixed(1).replace('.',',');
+  $('info').textContent=`${W} silmukkaa × ${H} kerrosta · noin ${cm(W,clamp('gs',5,60,28))} × ${cm(H,clamp('gr',5,80,40))} cm`;
+  $('pal').replaceChildren(...pal.map((c,n)=>{
+    const d=document.createElement('div');d.className='sw'+(n===sel?' on':'');
+    const b=document.createElement('button');b.style.background=c;b.setAttribute('aria-label','Valitse väri '+(n+1));b.onclick=()=>{sel=n;render()};
+    const s=document.createElement('span');s.textContent=grid.filter(v=>v===n).length+' s';
+    d.append(b,s);
+    if(n===sel){ // valitun värin päällä näkymätön värinvalitsin
+      const i=document.createElement('input');i.type='color';i.value=c;i.setAttribute('aria-label','Vaihda värin '+(n+1)+' sävy');
+      i.onchange=()=>{hist.push(snap());pal[n]=i.value;edited=true;render()};
+      const m=document.createElement('em');m.textContent='✎';d.append(m,i)}
+    return d}));
+  $('undo').disabled=!hist.length;
+}
+$('c').onclick=e=>{
+  const r=e.target.getBoundingClientRect(),cw=+$('zoom').value;
+  const x=Math.floor(((e.clientX-r.left)*e.target.width/r.width-24)/cw),y=Math.floor(((e.clientY-r.top)*e.target.height/r.height-24)/(cw*ratio()));
+  if(x<0||y<0||x>=W||y>=H)return;
+  const i=flip?W*H-1-(y*W+x):y*W+x;if(grid[i]===sel)return;
+  hist.push(snap());if(hist.length>50)hist.shift();grid[i]=sel;edited=true;render();
+};
+function showFlip(){$('flip').setAttribute('aria-pressed',flip);$('flip').textContent=flip?'🔄 Käännetty':'🔄 Käännä'}
+$('flip').onclick=()=>{flip=!flip;showFlip();render()};
+$('undo').onclick=()=>{const s=hist.pop();if(!s)return;grid=s.g;pal=s.p;W=s.W;H=s.H;edited=s.edited;$('w').value=W;$('colors').value=pal.length;render()};
+for(const id of ['w','colors','thr','gs','gr','cut','light','clean','edge'])$(id).onchange=()=>{build();if(hist.length)$('msg').textContent='Kaavio laskettiin uudelleen. Käsin tehdyt korjaukset saa takaisin Kumoa-napilla.'};
+$('zoom').oninput=render;
+$('ss').onchange=$('rep').onchange=sock;
+const setW=n=>{$('w').value=Math.min(200,Math.max(8,n));$('w').onchange()};
+$('minus').onclick=()=>setW(clamp('w',8,200,60)-1);
+$('plus').onclick=()=>setW(clamp('w',8,200,60)+1);
+$('wr').oninput=()=>$('w').value=$('wr').value;
+$('wr').onchange=()=>setW(+$('wr').value);
+let box,drag=null; // box = [vasen, ylä, oikea, ala] canvasin pikseleinä
+const scale=()=>$('cv').width/$('cv').getBoundingClientRect().width;
+function drawCrop(){
+  const c=$('cv'),x=c.getContext('2d'),[a,b,r,d]=box,k=scale();x.drawImage(full,0,0,c.width,c.height);
+  x.fillStyle='rgba(0,0,0,.45)';x.beginPath();x.rect(0,0,c.width,c.height);x.rect(a,b,r-a,d-b);x.fill('evenodd');
+  x.strokeStyle='#fff';x.lineWidth=2*k;x.strokeRect(a,b,r-a,d-b);
+  for(const [px,py] of [[a,b],[r,b],[a,d],[r,d]]){x.beginPath();x.arc(px,py,11*k,0,7);x.fillStyle='#fff';x.fill();x.strokeStyle='#9b3d4a';x.lineWidth=3*k;x.stroke()}
+}
+const pos=e=>{const r=$('cv').getBoundingClientRect(),k=scale();return [(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
+$('cv').onpointerdown=e=>{
+  const [px,py]=pos(e),[a,b,r,d]=box,hit=34*scale();
+  let best=null,bd=hit;
+  for(const [ix,iy] of [[0,1],[2,1],[0,3],[2,3]]){const q=Math.hypot(px-box[ix],py-box[iy]);if(q<bd){bd=q;best={ix,iy,dx:px-box[ix],dy:py-box[iy]}}}
+  if(!best&&px>a&&px<r&&py>b&&py<d)best={move:true,dx:px-a,dy:py-b};
+  drag=best;if(drag)$('cv').setPointerCapture(e.pointerId);
+};
+$('cv').onpointermove=e=>{
+  if(!drag)return;
+  const c=$('cv'),[px,py]=pos(e),min=Math.min(44*scale(),c.width/2,c.height/2),cl=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+  if(drag.move){const w=box[2]-box[0],h=box[3]-box[1],a=cl(px-drag.dx,0,c.width-w),b=cl(py-drag.dy,0,c.height-h);box=[a,b,a+w,b+h]}
+  else{const {ix,iy}=drag;
+    box[ix]=ix===0?cl(px-drag.dx,0,box[2]-min):cl(px-drag.dx,box[0]+min,c.width);
+    box[iy]=iy===1?cl(py-drag.dy,0,box[3]-min):cl(py-drag.dy,box[1]+min,c.height)}
+  drawCrop();
+};
+$('cv').onpointerup=$('cv').onpointercancel=()=>drag=null;
+$('cropbtn').onclick=()=>{const c=$('cv'),k=Math.min(1,800/Math.max(full.width,full.height));c.width=Math.round(full.width*k);c.height=Math.round(full.height*k);
+  box=[c.width*.1,c.height*.1,c.width*.9,c.height*.9];drag=null;$('cropbox').hidden=false;drawCrop()};
+function applyCrop(x,y,w,h){use(x,y,w,h);$('cropbox').hidden=true;hist=[];edited=false;$('msg').textContent='';build()}
+$('cropok').onclick=()=>{const k=full.width/$('cv').width;applyCrop(box[0]*k,box[1]*k,(box[2]-box[0])*k,(box[3]-box[1])*k)};
+$('cropall').onclick=()=>applyCrop(0,0,full.width,full.height);
+$('cropno').onclick=()=>$('cropbox').hidden=true;
+$('file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const url=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{setImage(img);URL.revokeObjectURL(url);hist=[];edited=false;$('cropbox').hidden=true;$('msg').textContent='';const p=isPhoto();$('colors').value=p?4:autoColors();$('light').value=p?50:0;build()};
+  img.onerror=()=>{$('msg').textContent='Kuvaa ei voitu avata. Kokeile JPG- tai PNG-kuvaa.'};
+  img.src=url;
+};
+function example(){
+  const c=document.createElement('canvas');c.width=600;c.height=540;const x=c.getContext('2d');
+  x.fillStyle='#f3ead9';x.fillRect(0,0,600,540);x.fillStyle='#a8323e';x.beginPath();x.moveTo(300,490);
+  x.bezierCurveTo(40,320,20,150,130,75);x.bezierCurveTo(210,25,280,70,300,135);x.bezierCurveTo(320,70,390,25,470,75);x.bezierCurveTo(580,150,560,320,300,490);x.fill();
+  setImage(c);build();
+}
+example();
+let downloads;
+if(window.claude?.use)window.claude.use('downloads').then(d=>{downloads=d;$('save').hidden=!d});
+else{ // itsenäinen HTML-tiedosto: tavallinen selainlataus
+  downloads={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}};
+  $('save').hidden=false;
+}
+$('save').onclick=()=>{
+  const cv=document.createElement('canvas');paint(cv,Math.max(10,Math.min(24,Math.floor(2400/W))),28);
+  cv.toBlob(async b=>{try{await downloads.save({filename:`neulekaavio-${W}s.png`,data:b});$('msg').textContent='Tallennus aloitettu.'}catch(e){$('msg').textContent='Tallennus peruttiin tai ei onnistunut.'}},'image/png');
+};
+const state=()=>({img:src.toDataURL('image/jpeg',.9),s:snap(),f:['w','colors','thr','gs','gr','zoom','ss','rep','light'].map(i=>$(i).value),cut:$('cut').checked,clean:$('clean').checked,edge:$('edge').checked,flip});
+window.claude?.hot?.snapshot(state);
+window.claude?.hot?.ready(d=>{if(!d?.img)return;const i=new Image();i.onload=()=>{setImage(i);if(d.f.length>9)d.f.splice(2,1);['w','colors','thr','gs','gr','zoom','ss','rep','light'].forEach((id,n)=>$(id).value=d.f[n]);$('cut').checked=d.cut!==false;$('clean').checked=d.clean!==false;$('edge').checked=!!d.edge;flip=!!d.flip;showFlip();({g:grid,p:pal,W,H,edited}=d.s);render()};i.src=d.img});
+</script>
+</body></html>
