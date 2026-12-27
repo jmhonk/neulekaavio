@@ -21,6 +21,7 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
 #wrap{overflow:auto;max-height:70vh;background:#fff;border-radius:8px;border:1px solid var(--line)}canvas{display:block}
 .tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1}.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
 .tog{display:inline-block;margin:0;position:relative}.tog input{position:absolute;opacity:0}.tog span{display:inline-block;padding:9px 13px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:16px;font-weight:400}.tog input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}
+.act>button,.act .tog{flex:1;min-width:0}.act button,.act .tog span{width:100%;text-align:center;padding:11px 6px;font-size:15px;white-space:nowrap}
 [hidden]{display:none!important}small,.mut{color:var(--mut)}
 </style></head><body>
 <h1>🧶 Neulekaavio</h1>
@@ -43,10 +44,10 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
 <label for="w">Leveys silmukoina</label>
 <div class="row" style="flex-wrap:nowrap">
  <button id="minus" aria-label="Yksi silmukka vähemmän" style="min-width:52px">−</button>
- <input id="w" type="number" min="8" max="200" value="60" inputmode="numeric" style="text-align:center">
+ <input id="w" type="number" min="8" max="200" value="48" inputmode="numeric" style="text-align:center">
  <button id="plus" aria-label="Yksi silmukka lisää" style="min-width:52px">+</button>
 </div>
-<input id="wr" type="range" min="8" max="120" value="60" aria-label="Leveys liukusäätimellä">
+<input id="wr" type="range" min="8" max="120" value="48" aria-label="Leveys liukusäätimellä">
 <div id="hbox" hidden>
 <label for="h">Korkeus kerroksina</label>
 <div class="row" style="flex-wrap:nowrap">
@@ -62,7 +63,7 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
 </section>
 
 <section>
-<div id="info" style="font-weight:600;margin-bottom:8px"></div>
+<div id="info" style="white-space:pre-line;font-weight:600;margin-bottom:8px"></div>
 <div class="mut"><small>Napauta valittua väriä uudelleen, niin voit vaihtaa sen.</small></div>
 <div class="row" id="pal" style="margin-top:14px"></div>
 <div id="del" style="margin:8px 0"></div>
@@ -75,13 +76,15 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
   <button id="mok" class="main" style="margin-left:auto">Valmis</button>
  </div>
 </div>
-<div id="drawbox" class="row" style="margin-top:10px" hidden>
+<div class="row act" style="margin-top:10px">
+<div id="drawbox" style="display:contents" hidden>
  <label class="tog"><input id="drag" type="checkbox"><span>✏️ Piirrä</span></label>
  <label class="tog"><input id="mirror" type="checkbox"><span>🪞 Peilaa</span></label>
 </div>
-<div class="row" style="margin-top:10px">
+ <button id="undo" disabled>↩ Kumoa</button>
+</div>
+<div class="row act" style="margin-top:8px">
  <button id="save" class="main" hidden>Tallenna PNG</button>
- <button id="undo" disabled>Kumoa</button>
  <button id="flip" aria-pressed="false">🔄 Käännä</button>
 </div>
 <div id="msg" class="mut" role="status"></div>
@@ -105,9 +108,10 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
 <div><label for="thr">Kuvion paksuus</label><input id="thr" type="range" min="15" max="75" value="55"><small>Liu'uta oikealle, jos ohuet viivat katoavat.</small></div>
 <label>Neuletiheys / 10 cm</label>
 <div class="row">
- <div class="col"><small>silmukkaa</small><input id="gs" type="number" min="5" max="60" value="28"></div>
- <div class="col"><small>kerrosta</small><input id="gr" type="number" min="5" max="80" value="40"></div>
+ <div class="col"><small>silmukkaa</small><input id="gs" type="number" min="5" max="60" value="18"></div>
+ <div class="col"><small>kerrosta</small><input id="gr" type="number" min="5" max="80" value="26"></div>
 </div>
+<button id="square" type="button" style="margin-top:8px">◼ Neliöruudut</button>
 </details>
 </section>
 
@@ -116,10 +120,10 @@ button,.file{font:inherit;padding:9px 13px;border-radius:8px;border:1px solid va
 <label for="ss">Sukan silmukkamäärä (koko kierros)</label>
 <div class="row" style="flex-wrap:nowrap">
  <button id="sminus" aria-label="Neljä silmukkaa vähemmän" style="min-width:52px">−</button>
- <input id="ss" type="number" min="16" max="120" value="60" inputmode="numeric" style="text-align:center">
+ <input id="ss" type="number" min="16" max="120" value="48" inputmode="numeric" style="text-align:center">
  <button id="splus" aria-label="Neljä silmukkaa lisää" style="min-width:52px">+</button>
 </div>
-<input id="sr" type="range" min="16" max="120" step="4" value="60" aria-label="Sukan silmukkamäärä liukusäätimellä">
+<input id="sr" type="range" min="16" max="120" step="4" value="48" aria-label="Sukan silmukkamäärä liukusäätimellä">
 <label for="rep">Sijoittelu</label>
 <select id="rep"><option value="all">Toista kuviota varren ympäri</option><option value="one">Yksi kuva edessä</option></select>
 <div id="sinfo" style="margin:8px 0" role="status"></div>
@@ -240,7 +244,7 @@ function siivoa(){
     if(e.length&&!cnt[old[i]])grid[i]=+e[0][0];
   }
 }
-function ratio(){return clamp('gs',5,60,28)/clamp('gr',5,80,40)} // ruudun korkeus / leveys
+function ratio(){return clamp('gs',5,60,18)/clamp('gr',5,80,26)} // ruudun korkeus / leveys
 
 function fit(){$('zoom').value=Math.max(4,Math.min(30,Math.floor(($('wrap').clientWidth-50)/W)))}
 function ownUI(){
@@ -373,6 +377,14 @@ function showTexts(){
   if(mv>=0)$('mvname').textContent=`Siirretään: ${texts[mv].label}. Vedä kaaviossa tai käytä nuolia.`;
   setTouch();
 }
+$('square').onclick=()=>{
+  square=!square;
+  if(square){oldGr=$('gr').value;oldGs=$('gs').value;$('gr').value=$('gs').value}
+  // takaisin neulesilmukkaan: sama suhde kuin ennen, vaikka silmukkamäärä olisi muuttunut
+  else $('gr').value=Math.round(clamp('gs',5,60,18)*oldGr/(oldGs||18));
+  showSquare();$('gr').dispatchEvent(new Event('change'));
+};
+$('gs').addEventListener('input',()=>{if(square)$('gr').value=$('gs').value});
 $('timg').onclick=()=>tab(false);
 $('town').onclick=()=>tab(true);
 function build(){
@@ -396,7 +408,7 @@ function build(){
   let bg=reuna.indexOf(Math.max(...reuna));
   const out=colors;
   if(m){bg=0;out.unshift('#a9c6d9')}
-  W=clamp('w',8,200,60);H=Math.max(1,Math.min(400,Math.round(W*bh/bw/ratio())));
+  W=clamp('w',8,200,48);H=Math.max(1,Math.min(400,Math.round(W*bh/bw/ratio())));
   const thr=1-$('thr').value/100;
   grid=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -431,7 +443,7 @@ function paint(cv,cw,margin){
 }
 function sock(){
   if(!grid.length)return;
-  const S=clamp('ss',16,120,60);$('sr').value=S;
+  const S=clamp('ss',16,120,48);$('sr').value=S;
   const one=$('rep').value==='one',cnt=pal.map((_,n)=>grid.filter(v=>v===n).length),edge=pal.map((_,n)=>grid.filter((v,i)=>v===n&&(i<W||i>=W*(H-1)||i%W===0||i%W===W-1)).length),bg=edge.indexOf(Math.max(...edge));
   const other=pal.map((_,n)=>n).filter(n=>n!==bg).sort((a,b)=>cnt[b]-cnt[a])[0]??bg;
   const off=Math.floor((S/2-W)/2);
@@ -456,12 +468,16 @@ function sock(){
   else m.push(`Kuvio toistuu ${S/W} kertaa kierroksella.`);
   $('sinfo').textContent=m.join(' ');
 }
+// neliöruudut päällä: kerroskenttä on lukittu ja seuraa silmukkamäärää
+let oldGr=26,oldGs=18,square=false;
+function showSquare(){$('gr').disabled=square;$('gr').style.opacity=square?.5:1;$('square').textContent=square?'↩ Takaisin neulesilmukkaan':'◼ Neliöruudut';$('square').setAttribute('aria-pressed',square)}
 function render(){
+  showSquare();
   sock();showTexts();
   $('wr').value=W;$('hr').value=H;
   paint($('c'),+$('zoom').value,24);
   const cm=(n,g)=>(n*10/g).toFixed(1).replace('.',',');
-  $('info').textContent=`${W} silmukkaa × ${H} kerrosta · noin ${cm(W,clamp('gs',5,60,28))} × ${cm(H,clamp('gr',5,80,40))} cm`;
+  $('info').textContent=`${W} silmukkaa × ${H} kerrosta\nnoin ${cm(W,clamp('gs',5,60,18))} × ${cm(H,clamp('gr',5,80,26))} cm`;
   $('pal').replaceChildren(...pal.map((c,n)=>{
     const d=document.createElement('div');d.className='sw'+(n===sel?' on':'');
     const b=document.createElement('button');b.style.background=c;b.setAttribute('aria-label','Valitse väri '+(n+1));b.onclick=()=>{sel=n;render()};
@@ -545,12 +561,12 @@ for(const id of ['w','h','colors','thr','gs','gr','cut','light','clean','edge'])
 $('zoom').oninput=render;
 $('ss').onchange=$('rep').onchange=sock;
 const setS=n=>{$('ss').value=Math.min(120,Math.max(16,n));sock()};
-$('sminus').onclick=()=>setS(clamp('ss',16,120,60)-4);
-$('splus').onclick=()=>setS(clamp('ss',16,120,60)+4);
+$('sminus').onclick=()=>setS(clamp('ss',16,120,48)-4);
+$('splus').onclick=()=>setS(clamp('ss',16,120,48)+4);
 $('sr').oninput=()=>setS(+$('sr').value);
 const setW=n=>{$('w').value=Math.min(200,Math.max(8,n));$('w').onchange()};
-$('minus').onclick=()=>setW(clamp('w',8,200,60)-1);
-$('plus').onclick=()=>setW(clamp('w',8,200,60)+1);
+$('minus').onclick=()=>setW(clamp('w',8,200,48)-1);
+$('plus').onclick=()=>setW(clamp('w',8,200,48)+1);
 $('wr').oninput=()=>$('w').value=$('wr').value;
 $('wr').onchange=()=>setW(+$('wr').value);
 const setH=n=>{$('h').value=Math.min(200,Math.max(4,n));$('h').onchange()};
@@ -615,8 +631,8 @@ $('save').onclick=()=>{
   const cv=document.createElement('canvas');paint(cv,Math.max(10,Math.min(24,Math.floor(2400/W))),28);
   cv.toBlob(async b=>{try{await downloads.save({filename:`neulekaavio-${W}s.png`,data:b});$('msg').textContent='Tallennus aloitettu.'}catch(e){$('msg').textContent='Tallennus peruttiin tai ei onnistunut.'}},'image/png');
 };
-const state=()=>({img:src.toDataURL('image/jpeg',.9),s:snap(),f:['w','colors','thr','gs','gr','zoom','ss','rep','light'].map(i=>$(i).value),cut:$('cut').checked,clean:$('clean').checked,edge:$('edge').checked,flip,stash:stash&&{...stash,hist:[]}});
+const state=()=>({img:src.toDataURL('image/jpeg',.9),s:snap(),f:['w','colors','thr','gs','gr','zoom','ss','rep','light'].map(i=>$(i).value),cut:$('cut').checked,clean:$('clean').checked,edge:$('edge').checked,flip,square,oldGr,oldGs,stash:stash&&{...stash,hist:[]}});
 window.claude?.hot?.snapshot(state);
-window.claude?.hot?.ready(d=>{if(!d?.img)return;const i=new Image();i.onload=()=>{setImage(i);if(d.f.length>9)d.f.splice(2,1);['w','colors','thr','gs','gr','zoom','ss','rep','light'].forEach((id,n)=>$(id).value=d.f[n]);$('cut').checked=d.cut!==false;$('clean').checked=d.clean!==false;$('edge').checked=!!d.edge;flip=!!d.flip;showFlip();({g:grid,p:pal,W,H,edited}=d.s);own=!!d.s.own;texts=copyT(d.s.texts);stash=d.stash||null;$('h').value=H;ownUI();render()};i.src=d.img});
+window.claude?.hot?.ready(d=>{if(!d?.img)return;const i=new Image();i.onload=()=>{setImage(i);if(d.f.length>9)d.f.splice(2,1);['w','colors','thr','gs','gr','zoom','ss','rep','light'].forEach((id,n)=>$(id).value=d.f[n]);$('cut').checked=d.cut!==false;$('clean').checked=d.clean!==false;$('edge').checked=!!d.edge;flip=!!d.flip;square=!!d.square;oldGr=d.oldGr||26;oldGs=d.oldGs||18;showSquare();showFlip();({g:grid,p:pal,W,H,edited}=d.s);own=!!d.s.own;texts=copyT(d.s.texts);stash=d.stash||null;$('h').value=H;ownUI();render()};i.src=d.img});
 </script>
 </body></html>
